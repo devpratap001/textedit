@@ -1,31 +1,22 @@
 #include <iostream>
-#include <vector>
-#include "../include/parseFiles.h"
 #include "../include/terminalMode.h"
+#include "../include/editor.h"
+#include "../include/render.h"
 
 int main(int argc, char** argv)
 {
-    std::vector<int> vals;
     enableRawMode();
-    while(true)
+
+    init();
+    while (true)
     {
+	refreshScreen();
 	int ch = readKey();
-	if (ch == CTRL_S )
-	{
-	    disableRawMode();
-	    for (auto i: vals)
-		std::cout << i << " ";
-	    std::cout << std::endl;
+	bool status = processKey(ch);
+	if (!status)
 	    break;
-	}
-	else if (ch == CTRL_Q)
-	{
-	    disableRawMode();
-	    break;
-	}
-	else
-	    vals.push_back(ch);
     };
+
     disableRawMode();
     return 0;
 };

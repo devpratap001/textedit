@@ -1,6 +1,8 @@
 #ifndef TERMINAL_MODE_H
 #define TERMINAL_MODE_H
 
+#include <string>
+
 //enable raw mode in terminal
 void enableRawMode();
 
@@ -29,6 +31,20 @@ enum SpecialKey
 //read keyboard keys and escape sequences
 int readKey();
 
-//
+//read terminal window size
+bool getWindowSize(int&, int&);
+
+//clear terminal screen
+void clearScreen();
+
+//write buffer to terminal
+void write(std::string&);
+
+//move cursor to different location
+void moveCursor(int, int);
+
+//hind/show cursor on screen
+void hideCursor();
+void showCursor();
 
 #endif
