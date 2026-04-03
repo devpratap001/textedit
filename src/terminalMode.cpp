@@ -11,7 +11,7 @@ static struct termios orig_termios;
 
 
 void signalhandler(int);
-static int parseCode(char[], size_t);
+static int parseCode(char[]);
 
 
 void disableRawMode()
@@ -63,13 +63,13 @@ int readKey()
     if (ch == 0x1B)
     {
 	char code[4];
-	return parseCode(code, 4);
+	return parseCode(code);
     }
     else
 	return ch;
 };
 
-static int parseCode(char code[], size_t length)
+static int parseCode(char code[])
 {
     if (read(STDIN_FILENO, &code[0], 1) != 1)
         return 0x1B;

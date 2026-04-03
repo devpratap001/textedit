@@ -1,10 +1,23 @@
 #ifndef EDITOR_H
 #define EDITOR_H
 
+#include <vector>
+
+// editor state; data, size, cursor, etc.
+struct EditorState
+{
+    int cursor_x, cursor_y;
+    int rowOffset, colOffset;
+    int rows, cols;
+    bool running, dirty;
+    std::vector<std::string> text;
+    std::string statusMessage;
+};
+
 //initialize the editor screen
-int init();
+int init(struct EditorState&);
 
 //process the key passed via keyboard
-int processKey(int&);
+int processKey(struct EditorState&, int&);
 
 #endif

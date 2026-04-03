@@ -1,26 +1,19 @@
 #include <vector>
 #include <string>
 #include "../include/terminalMode.h"
-
-static struct EditorState
-{
-    int cursor_x, cursor_y;
-    int rowOffset, colOffset;
-    int rows, cols;
-    bool running, dirty;
-    std::vector<std::string> text;
-    std::string statusMessage;
-}Editor;
-
-static struct EditorState screen;
+#include "../include/editor.h"
 
 
-int init(void);
-int processKey(int&);
-void shiftRow(int);
-void shiftCol(int);
+int init(struct EditorState&);
+int processKey(struct EditorState&, int&);
+static void moveCursor(struct EditorState&, int);
+static void scroll(struct EditorState&);
+static void insertChar(struct EditorState&, int);
+static void insertNewLine(struct EditorState&);
+static void backSpaceLeft(struct EditorState&);
+static void delChar(struct EditorState&);
 
-int init()
+int init(struct EditorState &screen)
 {
     screen.cursor_x = 0;
     screen.cursor_y = 0;
@@ -37,49 +30,175 @@ int init()
     return 1;
 };
 
-int processKey(int &ch)
+int processKey(struct EditorState &screen, int &ch)
 {
-    if (ch == CTRL_Q)
-	return 0;
+    switch (ch)
+    {
+	case CTRL_Q:
+	    return 0;
+
+	case CTRL_S:
+	    break;
+
+	case ARROW_UP:
+	case ARROW_DOWN:
+	case ARROW_RIGHT:
+	case ARROW_LEFT:
+	    moveCursor(screen, ch);
+	    break;
+
+	case HOME_KEY: 
+	    screen.cursor_y = 0;
+	    break;
+
+	case END_KEY:
+	    if (screen.cursor_x < (int)screen.text.size())
+		screen.cursor_y = (int)screen.text[screen.cursor_x].size();
+	    break;
+
+	case PAGE_UP:
+	case PAGE_DOWN:
+	{
+	    int scr_rows = screen.rows;
+	    while(scr_rows--)
+		moveCursor(screen, ch == PAGE_UP? ARROW_UP: ARROW_DOWN );
+	    break;
+	}
+	case ENTER:
+	    insertNewLine(screen);
+	    break;
+
+	case BACKSPACE:
+	    backSpaceLeft(screen);
+	    break;
+
+	case DEL_KEY:
+	    delChar(screen);
+	    break;
+
+	default:
+	    if (std::isprint(ch))
+		insertChar(screen, ch);
+	    break;
+    };
+    scroll(screen);
     return 1;
 };
 
-void shiftRow(int index)
+static void insertNewLine(struct EditorState &screen)
 {
-    if (index > 0)
+    if (screen.cursor_y == 0)
+	screen.text.insert(screen.text.begin() + screen.cursor_x, "");
+    else
     {
-	if (screen.cursor_x + index >= screen.rows)
-	    screen.rowOffset += index;
-	else
-	    screen.cursor_x += index;
+	std::string &row = screen.text[screen.cursor_x];
+	std::string newrow = row.substr(screen.cursor_y);
+	row.erase(screen.cursor_y);
+	screen.text.insert(screen.text.begin() + screen.cursor_x + 1, newrow);
     }
-    else if (index < 0)
-    {
-	if (screen.rowOffset + index >= 0)
-	    screen.rowOffset += index;
-	else
-	    screen.cursor_x += index;
-    }
-    if (screen.cursor_x < 0)
-	screen.cursor_x = 0;
+    screen.cursor_x++;
+    screen.cursor_y = 0;
+    screen.dirty = true;
 };
 
-void shiftCol(int index)
+static void insertChar(struct EditorState &screen, int ch)
 {
-    if (index > 0)
+    if (screen.cursor_x == static_cast<int>(screen.text.size()))
+	screen.text.push_back("");
+    screen.text[screen.cursor_x].insert(screen.cursor_y, 1, ch);
+    screen.cursor_y++;
+    screen.dirty= true;
+};
+
+static void backSpaceLeft(struct EditorState& screen)
+{
+    if (screen.cursor_x == (int)screen.text.size())
+	return;
+    if (screen.cursor_y > 0 )
     {
-	if (screen.cursor_y + index >= screen.cols)
-	    screen.colOffset += index;
-	else
-	    screen.cursor_y += index;
+	screen.text[screen.cursor_x].erase(screen.cursor_y -1, 1);
+	screen.cursor_y--;
     }
-    else if (index < 0)
+    else if (screen.cursor_y == 0 && screen.cursor_x > 0)
     {
-	if (screen.colOffset + index >= 0)
-	    screen.colOffset += index;
-	else
-	    screen.cursor_y += index;
+	int prevlen = (int)screen.text[screen.cursor_x -1].size();
+	screen.text[screen.cursor_x -1] += screen.text[screen.cursor_x];
+	screen.text.erase(screen.text.begin() + screen.cursor_x);
+	screen.cursor_x--;
+	screen.cursor_y = prevlen;
     }
-    if (screen.cursor_y < 0)
+    screen.dirty = true;
+};
+
+static void delChar(struct EditorState &screen)
+{
+    if (screen.cursor_x == (int)screen.text.size())
+	return;
+    std::string &row = screen.text[screen.cursor_x];
+    if (screen.cursor_y < (int)row.size())
+	row.erase(screen.cursor_y, 1);
+    else if (screen.cursor_y == (int)row.size() && screen.cursor_x < ((int)screen.text.size() -1))
+    {
+	row += screen.text[screen.cursor_x + 1];
+	screen.text.erase(screen.text.begin() + screen.cursor_x + 1);
+    }
+    screen.dirty = true;
+};
+
+static void moveCursor(struct EditorState &screen, int key)
+{
+    switch (key)
+    {
+	case ARROW_UP:
+	    if (screen.cursor_x > 0)
+		screen.cursor_x--;
+	    break;
+	case ARROW_DOWN:
+	    if (screen.cursor_x < (int)screen.text.size() -1)
+		screen.cursor_x++;
+	    break;
+	case ARROW_RIGHT:
+	    if (screen.cursor_x < (int)screen.text.size())
+	    {
+		int rowlen = (int)screen.text[screen.cursor_x].size();
+		if (screen.cursor_y < rowlen)
+		    screen.cursor_y++;
+		else if (screen.cursor_y == rowlen && screen.cursor_x < ((int)screen.text.size() -1) )
+		{
+		    screen.cursor_x++;
+		    screen.cursor_y = 0;
+		}
+	    }
+	    break;
+	case ARROW_LEFT:
+	    if (screen.cursor_y > 0 )
+		screen.cursor_y--;
+	    else if (screen.cursor_y == 0 && screen.cursor_x > 0)
+	    {
+		screen.cursor_x--;
+		screen.cursor_y = (int)screen.text[screen.cursor_x].size();
+	    }
+	    break;
+    };
+    if (screen.cursor_x < (int)screen.text.size())
+    {
+	int rowlen = (int)screen.text[screen.cursor_x].size();
+	if (screen.cursor_y > rowlen)
+	    screen.cursor_y = rowlen;
+    }
+    else
 	screen.cursor_y = 0;
+};
+
+static void scroll(struct EditorState &screen)
+{
+    if (screen.cursor_x < screen.rowOffset)
+	screen.rowOffset = screen.cursor_x;
+    else if (screen.cursor_x >= screen.rowOffset + screen.rows)
+	screen.rowOffset = screen.cursor_x + 1 - screen.rows;
+    
+    if (screen.cursor_y < screen.colOffset)
+	screen.colOffset = screen.cursor_y;
+    else if (screen.cursor_y >= screen.colOffset + screen.cols)
+	screen.colOffset = screen.cursor_y + 1 - screen.cols;
 };

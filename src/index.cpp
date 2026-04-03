@@ -6,13 +6,14 @@
 int main(int argc, char** argv)
 {
     enableRawMode();
-
-    init();
+    
+    struct EditorState Edit;
+    init(Edit);
     while (true)
     {
 	refreshScreen();
 	int ch = readKey();
-	bool status = processKey(ch);
+	bool status = processKey(Edit, ch);
 	if (!status)
 	    break;
     };
