@@ -12,6 +12,7 @@ struct EditorState
     bool running, dirty;
     std::vector<std::string> text;
     std::string statusMessage;
+    std::string filename;
 };
 
 //initialize the editor screen
@@ -19,5 +20,8 @@ int init(struct EditorState&);
 
 //process the key passed via keyboard
 int processKey(struct EditorState&, int&);
+
+//clean terminal before final exit
+void quitEditor();
 
 #endif

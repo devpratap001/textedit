@@ -35,16 +35,16 @@ int readKey();
 bool getWindowSize(int&, int&);
 
 //clear terminal screen
-void clearScreen();
+void clearScreen(std::string&);
 
 //write buffer to terminal
 void write(std::string&);
 
 //move cursor to different location
-void moveCursor(int, int);
+void moveCursor(int, int, std::string&);
 
 //hind/show cursor on screen
-void hideCursor();
-void showCursor();
+void hideCursor(std::string&);
+void showCursor(std::string&);
 
 #endif

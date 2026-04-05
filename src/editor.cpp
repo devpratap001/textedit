@@ -27,6 +27,7 @@ int init(struct EditorState &screen)
 	return 0;	
     }
     screen.statusMessage = " ";
+    screen.filename = "";
     return 1;
 };
 
@@ -38,7 +39,7 @@ int processKey(struct EditorState &screen, int &ch)
 	    return 0;
 
 	case CTRL_S:
-	    break;
+	    return 2;
 
 	case ARROW_UP:
 	case ARROW_DOWN:
@@ -83,6 +84,13 @@ int processKey(struct EditorState &screen, int &ch)
     };
     scroll(screen);
     return 1;
+};
+
+void quitEditor()
+{
+    std::string ab;
+    clearScreen(ab);
+    write(ab);
 };
 
 static void insertNewLine(struct EditorState &screen)

@@ -1,5 +1,8 @@
+#global flags and compiler
 CC := g++
 CFLAGS := -Wall -Wextra -g -std=c++17 -MMD -MP
+
+#file directories
 
 BUILD_DIR := ./build
 OBJ_DIR := ./build/objs
@@ -14,6 +17,8 @@ OBJS := $(patsubst $(SRC_DIR)/%.cpp, $(OBJ_DIR)/%.o, $(SRCS))
 DEPS := $(patsubst $(OBJ_DIR)/%.o, $(DEP_DIR)/%.d, $(OBJS))
 
 -include $(DEPS)
+
+#rules
 
 all: $(TARGET)
 

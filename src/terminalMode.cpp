@@ -136,12 +136,10 @@ bool getWindowSize(int &row, int &col)
     return 0;
 };
 
-void clearScreen()
+void clearScreen(std::string &buffer)
 {
-    std::string ab;
-    ab += "\x1B[2J";
-    ab += "\x1B[H";
-    write(STDOUT_FILENO, ab.c_str(), ab.size());
+    buffer += "\x1B[2J";
+    buffer += "\x1B[H";
 };
 
 void write(std::string &str)
@@ -149,20 +147,18 @@ void write(std::string &str)
     write(STDOUT_FILENO, str.c_str(), str.size());
 };
 
-void moveCursor(int x, int y)
+void moveCursor(int x, int y, std::string &buffer)
 {
     x++, y++;
-    std::string ab;
-    ab = "\x1B" + std::to_string(x) + ";" + std::to_string(y) + "H";
-    write(STDOUT_FILENO, ab.c_str(), ab.size());
+    buffer += "\x1B[" + std::to_string(x) + ";" + std::to_string(y) + "H";
 };
 
-void hideCursor()
+void hideCursor(std::string &buffer)
 {
-    write(STDOUT_FILENO, "\x1B[?25l", 6);
+    buffer += "\x1B[?25l";
 };
 
-void showCursor()
+void showCursor(std::string &buffer)
 {
-    write(STDOUT_FILENO, "\x1B[?25h", 6);
+    buffer += "\x1B[?25h";
 };
