@@ -5,8 +5,8 @@
 
 bool readFile(struct EditorState &screen, std::string &filename)
 {
-    std::ifstream fptr;
-    fptr.open(filename.c_str());
+    std::fstream fptr;
+    fptr.open(filename.c_str(), std::fstream::in | std::fstream::out | std::fstream::trunc);
     if (!fptr.is_open())
 	return false;
 

@@ -25,7 +25,8 @@ int main(int argc, char** argv)
     {
 	if (!readFile(Edit, filename))
 	{
-	    std::cerr << "failed to read file" << std::endl;
+	    disableRawMode();
+	    std::cerr << "failed to read file!!" << std::endl;
 	    exit(1);
 	}
     }

@@ -26,6 +26,7 @@ int init(struct EditorState &screen)
     {
 	return 0;	
     }
+    screen.rows -= 2;
     screen.statusMessage = " ";
     screen.filename = "";
     return 1;

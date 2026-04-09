@@ -4,6 +4,8 @@
 
 static void drawRows(struct EditorState&, std::string&);
 static void positionCursor(struct EditorState&, std::string&);
+static void drawStatus(struct EditorState&, std::string&);
+static void drawMessage(struct EditorState&, std::string&);
 
 void refreshScreen(struct EditorState &screen)
 {
@@ -12,6 +14,9 @@ void refreshScreen(struct EditorState &screen)
     clearScreen(buffer);
     
     drawRows(screen, buffer);
+    drawStatus(screen, buffer);
+    drawMessage(screen, buffer);
+
     positionCursor(screen, buffer);
 
     showCursor(buffer);
@@ -37,10 +42,51 @@ static void drawRows(struct EditorState &screen, std::string &buffer)
 	    buffer += line;
 	}
 	buffer += "\x1B[K";
-	if (r < screen.rows -1)
-	    buffer += "\r\n";
+	buffer += "\r\n";
     }
     return;
+};
+
+static void drawStatus(struct EditorState &screen, std::string &buffer)
+{
+    buffer += "\x1B[K";
+    buffer += "\x1B[7m";
+    std::string name = screen.filename.empty()? "[No Name]" : screen.filename;
+    
+    std::string status = name + " - " + std::to_string(screen.text.size()) + " lines";
+
+    if (screen.dirty)
+	status += "(modefied)";
+
+    std::string rstatus = std::to_string(screen.cursor_x + 1) + ", " + std::to_string(screen.cursor_y + 1) + "/" + std::to_string(screen.text.size());
+    if ((int)status.size() > screen.cols)
+	status = status.substr(0, screen.cols);
+    buffer += status;
+
+    int status_len = status.size();
+    while (screen.cols > status_len)
+    {
+	if (status_len + (int)rstatus.size() == screen.cols)
+	{
+	    buffer += rstatus;
+	    break;
+	}
+	else
+	{
+	    buffer += " ";
+	    status_len++;
+	}
+    }
+
+    buffer += "\x1B[m";
+    buffer += "\r\n";
+};
+
+static void drawMessage(struct EditorState &screen, std::string &buffer)
+{
+    buffer += "\x1B[K";
+    if (!screen.statusMessage.empty())
+	buffer += screen.statusMessage.substr(0, screen.cols);
 };
 
 static void positionCursor(struct EditorState &screen, std::string &buffer)
