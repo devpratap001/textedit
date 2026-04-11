@@ -78,6 +78,9 @@ int processKey(struct EditorState &screen, int &ch)
 	    delChar(screen);
 	    break;
 
+	case '\t':
+	    insertChar(screen, '\t');
+	    break;
 	default:
 	    if (std::isprint(ch))
 		insertChar(screen, ch);
