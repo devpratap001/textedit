@@ -2,6 +2,7 @@
 #include <string>
 #include "../include/terminalMode.h"
 #include "../include/editor.h"
+#include "../include/render.h"
 
 
 int init(struct EditorState&);
@@ -22,6 +23,7 @@ int init(struct EditorState &screen)
     screen.running = true;
     screen.dirty = false;
     screen.text.clear();
+    screen.scrolOff = 10;
     if (!getWindowSize(screen.rows, screen.cols))
     {
 	return 0;	
@@ -204,13 +206,21 @@ static void moveCursor(struct EditorState &screen, int key)
 
 static void scroll(struct EditorState &screen)
 {
+    int ry = 0;
+    if (screen.cursor_x < (int)screen.text.size())
+	ry = cyToRy(screen.text.at(screen.cursor_x), screen.cursor_y);
+
     if (screen.cursor_x < screen.rowOffset)
 	screen.rowOffset = screen.cursor_x;
     else if (screen.cursor_x >= screen.rowOffset + screen.rows)
 	screen.rowOffset = screen.cursor_x + 1 - screen.rows;
     
-    if (screen.cursor_y < screen.colOffset)
-	screen.colOffset = screen.cursor_y;
-    else if (screen.cursor_y >= screen.colOffset + screen.cols)
-	screen.colOffset = screen.cursor_y + 1 - screen.cols;
+    if (ry < screen.colOffset + screen.cols - screen.scrolOff)
+    {
+	screen.colOffset = ry + screen.scrolOff - screen.cols;
+	if (screen.colOffset < 0)
+	    screen.colOffset = 0;
+    }
+    else if (ry >= screen.colOffset + screen.cols)
+	screen.colOffset = ry + 1 - screen.cols;
 };

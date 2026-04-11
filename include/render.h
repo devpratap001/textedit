@@ -5,4 +5,6 @@
 
 void refreshScreen(struct EditorState&);
 
+int cyToRy(const std::string&, int);
+
 #endif

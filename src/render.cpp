@@ -10,7 +10,7 @@ static void positionCursor(struct EditorState&, std::string&);
 static void drawStatus(struct EditorState&, std::string&);
 static void drawMessage(struct EditorState&, std::string&);
 
-static int cyToRy(const std::string&, int);
+int cyToRy(const std::string&, int);
 
 void refreshScreen(struct EditorState &screen)
 {
@@ -53,7 +53,16 @@ static void drawRows(struct EditorState &screen, std::string &buffer)
 		    rx++;
 		}
 	    }
-	    buffer += line;
+	    int len = line.size();
+	    if (len < screen.colOffset)
+		len = 0;
+	    else
+		len -= screen.colOffset;
+
+	    if (len > screen.cols)
+		len = screen.cols;
+	    if (len > 0)
+		buffer.append(line.c_str() + screen.colOffset, len);
 	}
 	buffer += "\x1B[K";
 	buffer += "\r\n";
@@ -114,7 +123,7 @@ static void positionCursor(struct EditorState &screen, std::string &buffer)
     moveCursor(r, c , buffer);
 };
 
-static int cyToRy(const std::string &line, int cy)
+int cyToRy(const std::string &line, int cy)
 {
     int ry = 0;
     for (int i = 0; i < cy; i++)

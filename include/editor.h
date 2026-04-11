@@ -9,6 +9,7 @@ struct EditorState
     int cursor_x, cursor_y;
     int rowOffset, colOffset;
     int rows, cols;
+    int scrolOff;
     bool running, dirty;
     std::vector<std::string> text;
     std::string statusMessage;
