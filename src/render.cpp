@@ -30,7 +30,7 @@ static void drawRows(struct EditorState &screen, std::string &buffer)
     {
 	int filerow = r + screen.rowOffset;
 	if (filerow >= (int)screen.text.size())
-	    buffer += "~";
+	    buffer = buffer + "\x1B[38;5;244m" +  "~" + "\x1B[0m";
 	else
 	{
 	    std::string line = screen.text[filerow];
