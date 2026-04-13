@@ -54,6 +54,10 @@ int readKey()
 	return CTRL_S;
     else if (ch == CTRL_KEY('q'))
 	return CTRL_Q;
+    else if (ch == CTRL_KEY('u'))
+	return CTRL_U;
+    else if (ch == CTRL_KEY('r'))
+	return CTRL_R;
     else if (ch == 127 || ch == '\b' || ch == CTRL_KEY('h'))
 	return BACKSPACE;
     else if (ch == 13 || ch == '\r')

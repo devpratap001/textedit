@@ -3,16 +3,17 @@
 #include "../include/terminalMode.h"
 #include "../include/editor.h"
 #include "../include/render.h"
+#include "../include/undo.h"
 
 
 int init(struct EditorState&);
 int processKey(struct EditorState&, int&);
-static void moveCursor(struct EditorState&, int);
-static void scroll(struct EditorState&);
-static void insertChar(struct EditorState&, int);
-static void insertNewLine(struct EditorState&);
-static void backSpaceLeft(struct EditorState&);
-static void delChar(struct EditorState&);
+void moveCursor(struct EditorState&, int);
+void scroll(struct EditorState&);
+std::pair<int, int> insertChar(struct EditorState&, int, int, int);
+std::pair<int, int> insertNewLine(struct EditorState&, int, int);
+std::pair<int, int> backSpaceLeft(struct EditorState&, int, int);
+std::pair<int, int> delChar(struct EditorState&, int, int);
 
 int init(struct EditorState &screen)
 {
@@ -24,6 +25,9 @@ int init(struct EditorState &screen)
     screen.dirty = false;
     screen.text.clear();
     screen.scrolOff = 10;
+    screen.undo.undoStack.clear();
+    screen.undo.redoStack.clear();
+    screen.undo.isRecording = true;
     if (!getWindowSize(screen.rows, screen.cols))
     {
 	return 0;	
@@ -36,6 +40,7 @@ int init(struct EditorState &screen)
 
 int processKey(struct EditorState &screen, int &ch)
 {
+    std::pair<int, int> position = std::make_pair(screen.cursor_x, screen.cursor_y);
     switch (ch)
     {
 	case CTRL_Q:
@@ -43,6 +48,14 @@ int processKey(struct EditorState &screen, int &ch)
 
 	case CTRL_S:
 	    return 2;
+
+	case CTRL_U:
+	    undo(screen);
+	    break;
+	
+	case CTRL_R:
+	    redo(screen);
+	    break;
 
 	case ARROW_UP:
 	case ARROW_DOWN:
@@ -69,23 +82,35 @@ int processKey(struct EditorState &screen, int &ch)
 	    break;
 	}
 	case ENTER:
-	    insertNewLine(screen);
+	    position = insertNewLine(screen, screen.cursor_x, screen.cursor_y);
+	    screen.cursor_x = position.first;
+	    screen.cursor_y = position.second;
 	    break;
 
 	case BACKSPACE:
-	    backSpaceLeft(screen);
+	    position = backSpaceLeft(screen, screen.cursor_x, screen.cursor_y);
+	    screen.cursor_x = position.first;
+	    screen.cursor_y = position.second;
 	    break;
 
 	case DEL_KEY:
-	    delChar(screen);
+	    position = delChar(screen, screen.cursor_x, screen.cursor_y);
+	    screen.cursor_x = position.first;
+	    screen.cursor_y = position.second;
 	    break;
 
 	case '\t':
-	    insertChar(screen, '\t');
+	    position = insertChar(screen, '\t', screen.cursor_x, screen.cursor_y);
+	    screen.cursor_x = position.first;
+	    screen.cursor_y = position.second;
 	    break;
 	default:
 	    if (std::isprint(ch))
-		insertChar(screen, ch);
+	    {
+		position = insertChar(screen, ch, screen.cursor_x, screen.cursor_y);
+		screen.cursor_x = position.first;
+		screen.cursor_y = position.second;
+	    }
 	    break;
     };
     scroll(screen);
@@ -99,67 +124,107 @@ void quitEditor()
     write(ab);
 };
 
-static void insertNewLine(struct EditorState &screen)
+std::pair<int, int> insertNewLine(struct EditorState &screen, int _x, int _y)
 {
-    if (screen.cursor_y == 0)
-	screen.text.insert(screen.text.begin() + screen.cursor_x, "");
+    struct EditOperation op;
+    op.x = _x;
+    op.y = _y;
+    op.operation = INSERT_CHAR;
+    op.data.append(1, '\n');
+    if (_y == 0)
+	screen.text.insert(screen.text.begin() + _x, "");
     else
     {
-	std::string &row = screen.text[screen.cursor_x];
-	std::string newrow = row.substr(screen.cursor_y);
-	row.erase(screen.cursor_y);
-	screen.text.insert(screen.text.begin() + screen.cursor_x + 1, newrow);
+	std::string &row = screen.text[_x];
+	std::string newrow = row.substr(_y);
+	row.erase(_y);
+	screen.text.insert(screen.text.begin() + _x + 1, newrow);
     }
-    screen.cursor_x++;
-    screen.cursor_y = 0;
+    _x++;
+    _y = 0;
     screen.dirty = true;
+    pushUndo(screen, op);
+    return std::make_pair(_x, _y);
 };
 
-static void insertChar(struct EditorState &screen, int ch)
+std::pair<int, int> insertChar(struct EditorState &screen, int ch, int _x, int _y)
 {
-    if (screen.cursor_x == static_cast<int>(screen.text.size()))
+    if (_x == static_cast<int>(screen.text.size()))
 	screen.text.push_back("");
-    screen.text[screen.cursor_x].insert(screen.cursor_y, 1, ch);
-    screen.cursor_y++;
+
+    struct EditOperation op;
+    op.x = _x;
+    op.y = _y;
+    op.operation = INSERT_CHAR;
+    op.data.append(1, ch);
+
+    screen.text[_x].insert(_y, 1, ch);
+    _y++;
     screen.dirty= true;
+
+    pushUndo(screen, op);
+    return std::make_pair(_x, _y);
 };
 
-static void backSpaceLeft(struct EditorState& screen)
+std::pair<int, int> backSpaceLeft(struct EditorState& screen, int _x, int _y)
 {
-    if (screen.cursor_x == (int)screen.text.size())
-	return;
-    if (screen.cursor_y > 0 )
+    if (_x == (int)screen.text.size())
+	return std::make_pair(_x, _y);
+
+    struct EditOperation op;
+    op.operation = DELETE_CHAR;
+    op.data.append(1, '\n');
+    if (_y > 0 )
     {
-	screen.text[screen.cursor_x].erase(screen.cursor_y -1, 1);
-	screen.cursor_y--;
+	op.data[0] = screen.text.at(_x).at(_y -1);
+	screen.text[_x].erase(_y -1, 1);
+	_y--;
     }
-    else if (screen.cursor_y == 0 && screen.cursor_x > 0)
+    else if (_y == 0 && _x > 0)
     {
-	int prevlen = (int)screen.text[screen.cursor_x -1].size();
-	screen.text[screen.cursor_x -1] += screen.text[screen.cursor_x];
-	screen.text.erase(screen.text.begin() + screen.cursor_x);
-	screen.cursor_x--;
-	screen.cursor_y = prevlen;
+	int prevlen = (int)screen.text[_x -1].size();
+	screen.text[_x -1] += screen.text[_x];
+	screen.text.erase(screen.text.begin() + _x);
+	_x--;
+	_y = prevlen;
     }
+    op.x = _x;
+    op.y = _y;
     screen.dirty = true;
+
+    pushUndo(screen, op);
+    return std::make_pair(_x, _y);
 };
 
-static void delChar(struct EditorState &screen)
+std::pair<int, int> delChar(struct EditorState &screen, int _x, int _y)
 {
-    if (screen.cursor_x == (int)screen.text.size())
-	return;
-    std::string &row = screen.text[screen.cursor_x];
-    if (screen.cursor_y < (int)row.size())
-	row.erase(screen.cursor_y, 1);
-    else if (screen.cursor_y == (int)row.size() && screen.cursor_x < ((int)screen.text.size() -1))
+    if (_x == (int)screen.text.size())
+	return std::make_pair(_x, _y);
+
+    struct EditOperation op;
+    op.operation = DELETE_CHAR;
+
+    std::string &row = screen.text[_x];
+    if (_y < (int)row.size())
     {
-	row += screen.text[screen.cursor_x + 1];
-	screen.text.erase(screen.text.begin() + screen.cursor_x + 1);
+	op.data.append(1, row.at(_y));
+	row.erase(_y, 1);
     }
+    else if (_y == (int)row.size() && _x < ((int)screen.text.size() -1))
+    {
+	row += screen.text[_x + 1];
+	screen.text.erase(screen.text.begin() + _x + 1);
+	op.data.append(1, '\n');
+    }
+    op.x = _x;
+    op.y = _y;
     screen.dirty = true;
+
+    pushUndo(screen, op);
+    return std::make_pair(_x, _y);
 };
 
-static void moveCursor(struct EditorState &screen, int key)
+void moveCursor(struct EditorState &screen, int key)
 {
     switch (key)
     {
@@ -204,7 +269,7 @@ static void moveCursor(struct EditorState &screen, int key)
 	screen.cursor_y = 0;
 };
 
-static void scroll(struct EditorState &screen)
+void scroll(struct EditorState &screen)
 {
     int ry = 0;
     if (screen.cursor_x < (int)screen.text.size())
@@ -223,4 +288,13 @@ static void scroll(struct EditorState &screen)
     }
     else if (ry >= screen.colOffset + screen.cols)
 	screen.colOffset = ry + 1 - screen.cols;
+};
+
+void cursorGuard(struct EditorState &screen)
+{
+    if (screen.cursor_x >= (int)screen.text.size())
+	screen.cursor_x = (int)screen.text.size() -1;
+    
+    if (screen.cursor_y > (int)screen.text.at(screen.cursor_x).size())
+	screen.cursor_y = (int)screen.text.at(screen.cursor_x).size();
 };

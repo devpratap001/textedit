@@ -25,7 +25,9 @@ enum SpecialKey
     PAGE_UP,
     PAGE_DOWN,
     CTRL_S,
-    CTRL_Q
+    CTRL_Q,
+    CTRL_R,
+    CTRL_U
 };
 
 //read keyboard keys and escape sequences
