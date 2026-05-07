@@ -30,6 +30,9 @@ std::pair<int, int> delChar(struct EditorState&, int, int);
 //bring cursor into range of text, to prevent file corruption
 void cursorGuard(struct EditorState&);
 
+//handle window change, cursor and scroll guards
+void handleWindowChange(struct EditorState&);
+
 //clean terminal before final exit
 void quitEditor();
 

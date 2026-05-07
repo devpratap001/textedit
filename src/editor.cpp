@@ -298,3 +298,16 @@ void cursorGuard(struct EditorState &screen)
     if (screen.cursor_y > (int)screen.text.at(screen.cursor_x).size())
 	screen.cursor_y = (int)screen.text.at(screen.cursor_x).size();
 };
+
+void handleWindowChange(struct EditorState &screen)
+{
+    if (getWindowSize(screen.rows, screen.cols))
+	screen.rows -= 2;
+    
+    if (screen.cursor_y >= screen.colOffset + screen.cols)
+	screen.cursor_y = screen.colOffset + screen.cols -1;
+    if (screen.cursor_x >= screen.rowOffset + screen.rows)
+	screen.cursor_x = screen.rowOffset + screen.rows -1;
+
+    scroll(screen);
+};

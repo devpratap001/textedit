@@ -72,7 +72,7 @@ static void editOp(struct EditorState &screen, const struct EditOperation& op)
 		insertNewLine(screen, op.x, op.y);
 	    else
 	    {
-		for (int i = 0; i < (int)op.data.size(); i++)
+		for (int i = (int)op.data.size() -1; i >= 0; i--)
 		    insertChar(screen, op.data.at(i), op.x, op.y);
 	    }
 	    break;
